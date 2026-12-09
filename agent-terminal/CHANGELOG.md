@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.6
+
+- Plain mouse drag copies to the browser clipboard. The terminal page now handles OSC 52, which ttyd 1.7.7 dropped. Option+drag selects on a Mac. Shift+drag still works when the browser blocks the clipboard.
+- nginx on 7681 admits only Home Assistant ingress (and localhost). Other add-ons on the Docker network get 403. Publishing port 7681 still opens that port to anyone who can reach it.
+
 ## 1.2.3
 
 - Fix blank terminal under HA ingress: WebSocket proxy no longer closes early

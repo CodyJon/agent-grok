@@ -111,7 +111,7 @@ check_runtime_tools() {
     bashio::log.info "=== Runtime Tools Check ==="
 
     local errors=0
-    for bin in git tmux ttyd jq curl uv; do
+    for bin in git tmux ttyd nginx jq curl uv; do
         if command -v "$bin" >/dev/null 2>&1; then
             bashio::log.info "$bin: OK"
         else

@@ -1,4 +1,115 @@
+// OSC 52 clipboard. ttyd 1.7.7 registers no handler, so xterm.js dropped
+// the sequence and a mouse drag stayed in the tmux buffer. Adapted from
+// Claude Terminal ttyd-extras.js (heytcass #125). Clipboard READ requests
+// (52;c;?) are refused: answering them would let anything that can write
+// to the terminal read the user's clipboard.
+(function (root) {
+  "use strict";
+
+  var OSC52_MAX = 1000000;
+  var BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+
+  function b64ToBytes(b64) {
+    if (typeof Buffer !== "undefined") return Uint8Array.from(Buffer.from(b64, "base64"));
+    return Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); });
+  }
+
+  function decodeOsc52(data) {
+    if (typeof data !== "string") return { kind: "invalid" };
+    var i = data.indexOf(";");
+    if (i === -1) return { kind: "invalid" };
+    var payload = data.slice(i + 1);
+    if (payload === "?") return { kind: "read" };
+    if (payload.length > OSC52_MAX) return { kind: "oversize" };
+    if (!BASE64.test(payload)) return { kind: "invalid" };
+    try {
+      return { kind: "write", text: new TextDecoder().decode(b64ToBytes(payload)) };
+    } catch (e) {
+      return { kind: "invalid" };
+    }
+  }
+
+  var api = { decodeOsc52: decodeOsc52 };
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = api;
+    return;
+  }
+
+  var win = root;
+  var doc = win.document;
+
+  function copyWithExecCommand(text) {
+    var done = false;
+    function onCopy(event) {
+      event.clipboardData.setData("text/plain", text);
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      done = true;
+    }
+    doc.addEventListener("copy", onCopy, true);
+    try {
+      doc.execCommand("copy");
+    } catch (e) {
+      // Treated as not copied
+    }
+    doc.removeEventListener("copy", onCopy, true);
+    return done;
+  }
+
+  function writeClipboard(text) {
+    var clipboard = win.navigator.clipboard;
+    if (win.isSecureContext && clipboard && typeof clipboard.writeText === "function") {
+      return clipboard.writeText(text).then(
+        function () { return true; },
+        function () { return copyWithExecCommand(text); }
+      );
+    }
+    return Promise.resolve(copyWithExecCommand(text));
+  }
+
+  var toast = null;
+  var toastTimer = 0;
+  function notify(message, ok) {
+    if (!toast) {
+      toast = doc.createElement("div");
+      toast.setAttribute("role", "status");
+      toast.style.cssText = "position:fixed;right:12px;bottom:72px;z-index:100000;" +
+        "padding:6px 10px;border-radius:4px;font:13px sans-serif;" +
+        "background:#1a1b26;pointer-events:none;transition:opacity .3s;";
+      (doc.body || doc.documentElement).appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.style.color = ok ? "#c0caf5" : "#e0af68";
+    toast.style.border = "1px solid " + (ok ? "#414868" : "#d97757");
+    toast.style.opacity = "1";
+    win.clearTimeout(toastTimer);
+    toastTimer = win.setTimeout(function () { toast.style.opacity = "0"; }, ok ? 1500 : 5000);
+  }
+
+  function onOsc52(data) {
+    var result = decodeOsc52(data);
+    if (result.kind === "write" && result.text) {
+      writeClipboard(result.text).then(function (ok) {
+        notify(ok ? "Copied to clipboard"
+          : "The browser blocked the copy. Hold Shift (Option on Mac) while dragging instead.", ok);
+      });
+    }
+    return true;
+  }
+
+  var registered = null;
+  function attach() {
+    var term = win.term;
+    if (!term || term === registered || !term.parser) return;
+    registered = term;
+    term.parser.registerOscHandler(52, onOsc52);
+  }
+  attach();
+  win.setInterval(attach, 1000);
+})(typeof self !== "undefined" ? self : this);
+
 (function () {
+  if (typeof document === "undefined") return;
   if (window.__grokBar) return;
   window.__grokBar = true;
 

@@ -9,8 +9,15 @@ import os
 import sys
 import time
 
-LISTEN = int(sys.argv[sys.argv.index("--listen") + 1]) if "--listen" in sys.argv else 7681
-UPSTREAM = int(sys.argv[sys.argv.index("--upstream") + 1]) if "--upstream" in sys.argv else 7682
+def _arg(flag: str, default: str) -> str:
+    if flag in sys.argv:
+        return sys.argv[sys.argv.index(flag) + 1]
+    return default
+
+
+LISTEN = int(_arg("--listen", "7683"))
+BIND = _arg("--bind", "127.0.0.1")
+UPSTREAM = int(_arg("--upstream", "7682"))
 
 
 def log(msg: str) -> None:
@@ -194,8 +201,8 @@ async def handle(client_r, client_w):
 
 
 async def main():
-    log(f"listening on :{LISTEN}, upstream :{UPSTREAM}")
-    server = await asyncio.start_server(handle, "0.0.0.0", LISTEN)
+    log(f"listening on {BIND}:{LISTEN}, upstream :{UPSTREAM}")
+    server = await asyncio.start_server(handle, BIND, LISTEN)
     async with server:
         await server.serve_forever()
 

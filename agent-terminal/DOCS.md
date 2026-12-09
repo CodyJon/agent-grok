@@ -44,8 +44,10 @@ app updates.
 Using Grok Build Service features requires accepting [xAI Terms of Service](https://x.ai/legal/terms-of-service).
 
 `panel_admin` only hides the sidebar entry. Any signed-in Home Assistant user
-who knows the ingress URL can open the terminal. Publishing port 7681 exposes
-an unauthenticated root shell — leave it unset.
+who knows the ingress URL can open the terminal. The terminal port accepts
+only Home Assistant's ingress proxy. Another add-on on the Docker network
+gets 403. Publishing port 7681 opens that port to anyone who can reach it,
+with no login — leave it unset.
 
 ## Options
 
@@ -82,7 +84,7 @@ ha-context         # refresh the Home Assistant context file
 ### Terminal tips
 
 - **Scrolling**: mouse wheel — tmux copy-mode. Press `q` to jump back to the bottom.
-- **Copying**: select with the mouse; on release it copies via OSC 52. HTTPS required. On plain `http://`, use Shift+drag.
+- **Copying**: drag to select. On release the page writes the text to the browser clipboard and shows "Copied to clipboard". On plain `http://`, or if the browser blocks the write, hold Shift while dragging (Option on a Mac).
 - **Pasting**: `Ctrl+Shift+V` (or right-click).
 
 ### File access
