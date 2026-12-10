@@ -105,7 +105,7 @@ update_grok() {
     if [ "$persistent_usable" -eq 0 ]; then
         bashio::log.info "Persistent Grok found; checking for updates in background"
         (
-            installer=$(mktemp /tmp/grok-install.XXXXXX.sh)
+            installer=$(mktemp /tmp/grok-install.XXXXXX)
             if curl -fsSL --connect-timeout 10 https://x.ai/cli/install.sh -o "$installer"; then
                 bash "$installer" </dev/null >/dev/null 2>&1 || true
             fi
@@ -120,7 +120,7 @@ update_grok() {
 
     bashio::log.info "Installing persistent Grok into /data (background)..."
     (
-        installer=$(mktemp /tmp/grok-install.XXXXXX.sh)
+        installer=$(mktemp /tmp/grok-install.XXXXXX)
         if curl -fsSL --connect-timeout 10 https://x.ai/cli/install.sh -o "$installer" \
             && bash "$installer" </dev/null >/dev/null 2>&1 \
             && [ -x "$HOME/.grok/bin/grok" ] && persistent_grok_runs; then

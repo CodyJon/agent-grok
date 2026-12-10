@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.7
+
+- Background Grok CLI update works on BusyBox. `mktemp` now gets a template that ends in `XXXXXX`. The `.sh` suffix made it fail with `Invalid argument`, so the installer never downloaded.
+
 ## 1.2.6
 
 - Plain mouse drag copies to the browser clipboard. The terminal page now handles OSC 52, which ttyd 1.7.7 dropped. Option+drag selects on a Mac. Shift+drag still works when the browser blocks the clipboard.
